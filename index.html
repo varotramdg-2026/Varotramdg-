@@ -1134,9 +1134,9 @@ openAdmin=async function(){
  closeModal('dashboard');const me=sess();
  if(!me)return alert('Midira aloha amin’ny compte-nao (raha efa niditra: déconnecter dia midira indray).');
  const el=$p('ad');el.style.display='block';el.innerHTML='Andraso kely…';
- let ok=false;try{ok=(await authed('admins/'+me.uid)).ok}catch(e){}
+ let ok=false,st=0;try{const r=await authed('admins/'+me.uid);ok=r.ok;st=r.status}catch(e){st=e.message}
  if(ok)return adShow('annonces');
- el.innerHTML='<button onclick="$p(\'ad\').style.display=\'none\'">← Hiverina</button><h2>Tsy admin</h2><p>UID-nao:</p><div class="b" style="user-select:all">'+E(me.uid)+'</div>';
+ el.innerHTML='<button onclick="$p(\'ad\').style.display=\'none\'">← Hiverina</button><h2>Tsy admin</h2><p>UID-nao:</p><div class="b" style="user-select:all">'+E(me.uid)+'</div><p><b>Antony ('+E(st)+'):</b> '+(st===404?'Tsy hita ny document admins/UID. Hamarino ny anaran’ny collection sy ny Document ID.':st===403?'Nolavin’ny Règles. Mbola tsy navoaka ny regles_v34.':'Tsy tafaray amin’ny serveur.')+'</p>';
 };
 async function profile(){const me=sess();if(!me)return;try{await authed('users/'+me.uid,{method:'PATCH',body:JSON.stringify(enc({name:currentAccount.name,email:currentAccount.contact,role:currentAccount.role}))})}catch(e){}}
 const enter=fbEnter;fbEnter=function(n,c,r){enter(n,c,r);profile()};
