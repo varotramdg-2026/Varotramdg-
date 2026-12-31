@@ -1117,9 +1117,10 @@ const btn=(label,a,red)=>'<button class="'+(red?'r':'')+'" onclick="adDo('+(acts
 const del=path=>btn('Fafana',{path:path,method:'DELETE',ask:'Tena hofafana ve?'},true);
 const E=v=>escapeHtml(String(v==null?'':v));
 async function adShow(t){
- tab=t;const el=$p('ad'),head='<button onclick="$p(\'ad\').style.display=\'none\'">← Hiverina</button><h2>Espace admin</h2>';
+ tab=t;const el=$p('ad'),head='<div class="ah"><button onclick="$p(\'ad\').style.display=\'none\'">←</button><h2>🛡️ VarotraMDG Admin</h2></div>';
  el.innerHTML=head+'Andraso kely…';acts=[];
  try{let h='';
+  if(t==='dash')h=await dash();
   if(t==='annonces'){const sp=new Set((await listAll('sponsored')).map(x=>x.id));
    h=(await listAll('annonces')).map(x=>{let p={};try{p=JSON.parse(x.data)}catch(e){}
     return '<div class="b"><b>'+E(p.name)+'</b> — '+E(p.price)+' Ar<br><small>'+E(p.seller)+' • '+E(p.mobile)+' • '+E(p.loc)+'</small><br>'+btn(sp.has(x.id)?'Esory sponsor':'Sponsoriser',{path:'sponsored/'+x.id,method:sp.has(x.id)?'DELETE':'PATCH',body:sp.has(x.id)?null:enc({on:1})})+del('annonces/'+x.id)+'</div>'}).join('');}
@@ -1127,7 +1128,7 @@ async function adShow(t){
    h=(await listAll('pros')).map(x=>'<div class="b"><b>'+E(x.n)+'</b><br><small>'+E(x.s)+' • '+E(x.v)+' • '+E(x.t)+'</small><br>💳 '+E(pay[x.id]?pay[x.id].pay+' : '+pay[x.id].ref:'tsy misy')+'<br>'+del('pros/'+x.id)+'</div>').join('');}
   if(t==='users'){const bl=new Set((await listAll('blocked')).map(x=>x.id));
    h=(await listAll('users')).map(x=>'<div class="b"><b>'+E(x.name)+'</b> ('+E(x.role)+')<br><small>'+E(x.email)+'</small><br>'+(bl.has(x.id)?'🚫 Voasakana<br>':'')+btn(bl.has(x.id)?'Vahana':'Sakanana',{path:'blocked/'+x.id,method:bl.has(x.id)?'DELETE':'PATCH',body:bl.has(x.id)?null:enc({on:1})},!bl.has(x.id))+'</div>').join('');}
-  el.innerHTML=head+[['annonces','Annonces'],['pros','Pro'],['users','Comptes']].map(x=>'<button onclick="adShow(\''+x[0]+'\')" style="'+(x[0]===t?'':'opacity:.5')+'">'+x[1]+'</button>').join('')+(h||'<p>Tsy misy.</p>');
+  el.innerHTML=head+'<div class="tb">'+[['dash','📊 Tableau'],['annonces','Annonces'],['pros','Pro'],['users','Comptes']].map(x=>'<button onclick="adShow(\''+x[0]+'\')" style="'+(x[0]===t?'':'opacity:.5')+'">'+x[1]+'</button>').join('')+'</div>'+(h||'<p>Tsy misy.</p>');
  }catch(e){el.innerHTML=head+'Tsy nety: '+E(e.message)}
 }
 openAdmin=async function(){
@@ -1135,7 +1136,7 @@ openAdmin=async function(){
  if(!me)return alert('Midira aloha amin’ny compte-nao (raha efa niditra: déconnecter dia midira indray).');
  const el=$p('ad');el.style.display='block';el.innerHTML='Andraso kely…';
  let ok=false,st=0;try{const r=await authed('admins/'+me.uid);ok=r.ok;st=r.status}catch(e){st=e.message}
- if(ok)return adShow('annonces');
+ if(ok)return adShow('dash');
  el.innerHTML='<button onclick="$p(\'ad\').style.display=\'none\'">← Hiverina</button><h2>Tsy admin</h2><p>UID-nao:</p><div class="b" style="user-select:all">'+E(me.uid)+'</div><p><b>Antony ('+E(st)+'):</b> '+(st===404?'Tsy hita ny document admins/UID. Hamarino ny anaran’ny collection sy ny Document ID.':st===403?'Nolavin’ny Règles. Mbola tsy navoaka ny regles_v34.':'Tsy tafaray amin’ny serveur.')+'</p>';
 };
 async function profile(){const me=sess();if(!me)return;try{await authed('users/'+me.uid,{method:'PATCH',body:JSON.stringify(enc({name:currentAccount.name,email:currentAccount.contact,role:currentAccount.role}))})}catch(e){}}
@@ -1145,4 +1146,42 @@ const vo=vOpen;
 const link=document.createElement('button');link.className='btn outline';link.style.cssText='width:100%;margin-top:8px';link.textContent='🛡️ Espace admin';link.onclick=()=>{closeModal('account');openAdmin()};
 $p('accountSummary').append(link);
 profile();pull();
+</script><script>
+TR.push(['Tsy misy internet ianao','Vous êtes hors ligne']);
+const al=window.alert;window.alert=function(m){
+ if(/Voatahiry ato/.test(m))return;
+ if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed|Tsy misy internet/i.test(m))m='Vous êtes hors ligne';
+ al(m);
+};
+window.addEventListener('offline',()=>alert('Vous êtes hors ligne'));
+window.addEventListener('online',()=>{const t=document.getElementById('toast2');if(t&&/hors ligne|misy internet/.test(t.textContent))t.remove();pull()});
+if(!navigator.onLine)alert('Vous êtes hors ligne');
+</script><style>
+#ad{padding:0 12px 30px}#ad .ah{display:flex;align-items:center;gap:10px;margin:0 -12px;padding:14px 12px 18px;background:linear-gradient(120deg,#002a78,#0661e8);color:#fff;border-radius:0 0 22px 22px}#ad .ah h2{margin:0;font-size:19px}#ad .ah button{background:#fff3;margin:0}
+#ad .tb{display:flex;gap:6px;overflow-x:auto;padding:8px 0}#ad .tb button{flex:none;border-radius:30px}
+#ad .b{box-shadow:0 2px 10px #0032a014}.st{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st div{border-radius:18px;padding:14px;font-size:13px;animation:up .4s both}.st b{display:block;font-size:28px}
+.ch{display:flex;gap:6px;align-items:flex-end;height:150px;text-align:center;font-size:11px}.ch span{flex:1}.ch i{display:block;background:linear-gradient(#0661e8,#002a78);border-radius:6px 6px 0 0}
+.card .ct-row{display:flex;gap:8px;margin-top:6px}
+</style><script>
+const day=n=>{const d=new Date(Date.now()-n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+(async()=>{try{let id=localStorage.getItem('vm_dev');if(!id){id=Math.random().toString(36).slice(2,12);localStorage.setItem('vm_dev',id)}
+ const d=day(0);if(localStorage.getItem('vm_seen')===d)return;await fbAdd('visits',d+'_'+id,{day:d});localStorage.setItem('vm_seen',d)}catch(e){}})();
+async function count(col,op,d){
+ const q={from:[{collectionId:col}]};if(op)q.where={fieldFilter:{field:{fieldPath:'day'},op:op,value:{stringValue:d}}};
+ const t=await token(),r=await fetch(FB.slice(0,-1)+':runAggregationQuery',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:q,aggregations:[{count:{},alias:'n'}]}})});
+ if(!r.ok)throw new Error(col+' '+r.status);return Number((await r.json())[0].result.aggregateFields.n.integerValue);
+}
+async function dash(){
+ const week=await Promise.all([6,5,4,3,2,1,0].map(n=>count('visits','EQUAL',day(n))));
+ const [all,an,pr,us]=await Promise.all([count('visits'),count('annonces'),count('pros'),count('users')]);
+ const box=(c,i,n,l)=>'<div style="background:'+c+'">'+i+'<b>'+n+'</b>'+l+'</div>',max=Math.max(1,...week);
+ return '<div class="st">'+box('#dbe6ff','👀',week[6],'Mpitsidika androany')+box('#e2f8e6','📅',week.reduce((a,b)=>a+b,0),'Tao anatin’ny 7 andro')+box('#eee6ff','🌍',all,'Fitsidihana rehetra')+box('#fff0dc','📦',an,'Annonces')+box('#ffe4ea','💼',pr,'Pro')+box('#e0f7fa','👤',us,'Comptes')+'</div><div class="b"><b>Mpitsidika isan’andro</b><div class="ch">'+week.map((n,i)=>'<span>'+n+'<i style="height:'+Math.round(n/max*100)+'px"></i>'+day(6-i).slice(8)+'</span>').join('')+'</div></div>';
+}
+contactIcons=function(p){
+ if(!p.showPhone)return '';const m=validPhone(p.mobile),w=validPhone(p.phone);if(!m&&!w)return '';
+ const a=(href,ic,label)=>'<a class="ct-ic" href="'+href+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="'+label+'">'+ic+'</a>';
+ return '<div class="ct-row">'+(m?a('tel:+'+intl(p.mobile),IC_CALL,'Appeler'):'')+(w?a('https://wa.me/'+intl(p.phone),IC_WA,'WhatsApp'):'')+'</div>';
+};
+const card0=card;card=function(p){return card0(p).replace('</div></article>',contactIcons(p)+'</div></article>')};
+render();
 </script></body></html>
