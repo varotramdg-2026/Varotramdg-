@@ -1019,7 +1019,7 @@ function push(){queue=queue.then(async()=>{
  if(!currentAccount)return;const me=sess();
  if(!me)return alert('Mba ho hitan’ny rehetra ny annonce, dia déconnecter aloha, avy eo midira indray.');
  const mine=items.filter(p=>p.createdAt&&(p.uid===me.uid||!p.uid));
- const change=mine.filter(p=>sent[p.createdAt]!==strip(p));
+ const change=mine.filter(p=>(!p.uid||sent[p.createdAt])&&sent[p.createdAt]!==strip(p));
  const gone=Object.keys(sent).filter(id=>!items.some(p=>String(p.createdAt)===id)&&JSON.parse(sent[id]).owner!==false);
  if(!change.length&&!gone.length)return;
  const t=await token(),url=id=>FB+'annonces/u'+id+FK,h={Authorization:'Bearer '+t,'Content-Type':'application/json'};
@@ -1105,4 +1105,44 @@ new MutationObserver(()=>{mo()}).observe(document.body,{childList:true,subtree:t
 let wait=false;function mo(){if(wait)return;wait=true;requestAnimationFrame(()=>{wait=false;trans(document.body)})}
 const tl=toggleLang;toggleLang=function(){tl();trans(document.body)};
 setTimeout(()=>document.getElementById('splash').remove(),2600);trans(document.body);
+</script><style>#ad{position:fixed;inset:0;z-index:20;background:#f3f6fd;color:#0c1638;overflow-y:auto;display:none;padding:14px}
+#ad button{border:0;border-radius:10px;padding:9px 12px;font-weight:700;background:#0661e8;color:#fff;margin:6px 4px 0 0}#ad button.r{background:#e5344a}
+#ad .b{background:#fff;border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}</style><div id="ad"></div><script>
+async function authed(path,opt={}){const t=await token();return fetch(FB+path,{...opt,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}})}
+async function listAll(col){let a=[],t='';do{const r=await authed(col+'?pageSize=100'+(t?'&pageToken='+t:''));if(!r.ok)throw new Error(col+' '+r.status);const j=await r.json();a=a.concat((j.documents||[]).map(d=>({...dec(d),id:d.name.split('/').pop()})));t=j.nextPageToken}while(t);return a}
+let acts=[],tab='annonces';
+async function adDo(i){const a=acts[i];if(a.ask&&!confirm(a.ask))return;
+ try{const r=await authed(a.path,{method:a.method,body:a.body?JSON.stringify(a.body):undefined});if(!r.ok)throw new Error(r.status);await adShow(tab)}catch(e){alert('Tsy nety: '+e.message)}}
+const btn=(label,a,red)=>'<button class="'+(red?'r':'')+'" onclick="adDo('+(acts.push(a)-1)+')">'+label+'</button>';
+const del=path=>btn('Fafana',{path:path,method:'DELETE',ask:'Tena hofafana ve?'},true);
+const E=v=>escapeHtml(String(v==null?'':v));
+async function adShow(t){
+ tab=t;const el=$p('ad'),head='<button onclick="$p(\'ad\').style.display=\'none\'">← Hiverina</button><h2>Espace admin</h2>';
+ el.innerHTML=head+'Andraso kely…';acts=[];
+ try{let h='';
+  if(t==='annonces'){const sp=new Set((await listAll('sponsored')).map(x=>x.id));
+   h=(await listAll('annonces')).map(x=>{let p={};try{p=JSON.parse(x.data)}catch(e){}
+    return '<div class="b"><b>'+E(p.name)+'</b> — '+E(p.price)+' Ar<br><small>'+E(p.seller)+' • '+E(p.mobile)+' • '+E(p.loc)+'</small><br>'+btn(sp.has(x.id)?'Esory sponsor':'Sponsoriser',{path:'sponsored/'+x.id,method:sp.has(x.id)?'DELETE':'PATCH',body:sp.has(x.id)?null:enc({on:1})})+del('annonces/'+x.id)+'</div>'}).join('');}
+  if(t==='pros'){const pay={};(await listAll('pro_payments')).forEach(x=>pay[x.id]=x);
+   h=(await listAll('pros')).map(x=>'<div class="b"><b>'+E(x.n)+'</b><br><small>'+E(x.s)+' • '+E(x.v)+' • '+E(x.t)+'</small><br>💳 '+E(pay[x.id]?pay[x.id].pay+' : '+pay[x.id].ref:'tsy misy')+'<br>'+del('pros/'+x.id)+'</div>').join('');}
+  if(t==='users'){const bl=new Set((await listAll('blocked')).map(x=>x.id));
+   h=(await listAll('users')).map(x=>'<div class="b"><b>'+E(x.name)+'</b> ('+E(x.role)+')<br><small>'+E(x.email)+'</small><br>'+(bl.has(x.id)?'🚫 Voasakana<br>':'')+btn(bl.has(x.id)?'Vahana':'Sakanana',{path:'blocked/'+x.id,method:bl.has(x.id)?'DELETE':'PATCH',body:bl.has(x.id)?null:enc({on:1})},!bl.has(x.id))+'</div>').join('');}
+  el.innerHTML=head+[['annonces','Annonces'],['pros','Pro'],['users','Comptes']].map(x=>'<button onclick="adShow(\''+x[0]+'\')" style="'+(x[0]===t?'':'opacity:.5')+'">'+x[1]+'</button>').join('')+(h||'<p>Tsy misy.</p>');
+ }catch(e){el.innerHTML=head+'Tsy nety: '+E(e.message)}
+}
+openAdmin=async function(){
+ closeModal('dashboard');const me=sess();
+ if(!me)return alert('Midira aloha amin’ny compte-nao (raha efa niditra: déconnecter dia midira indray).');
+ const el=$p('ad');el.style.display='block';el.innerHTML='Andraso kely…';
+ let ok=false;try{ok=(await authed('admins/'+me.uid)).ok}catch(e){}
+ if(ok)return adShow('annonces');
+ el.innerHTML='<button onclick="$p(\'ad\').style.display=\'none\'">← Hiverina</button><h2>Tsy admin</h2><p>UID-nao:</p><div class="b" style="user-select:all">'+E(me.uid)+'</div>';
+};
+async function profile(){const me=sess();if(!me)return;try{await authed('users/'+me.uid,{method:'PATCH',body:JSON.stringify(enc({name:currentAccount.name,email:currentAccount.contact,role:currentAccount.role}))})}catch(e){}}
+const enter=fbEnter;fbEnter=function(n,c,r){enter(n,c,r);profile()};
+const pull0=pull;pull=async function(){await pull0();try{const r=await fetch(FB+'sponsored'+FK+'&pageSize=300');if(!r.ok)return;const s=new Set(((await r.json()).documents||[]).map(d=>d.name.split('/').pop()));items.forEach(p=>{if(p.uid)p.s=s.has('u'+p.createdAt)});render()}catch(e){}};
+const vo=vOpen;
+const link=document.createElement('button');link.className='btn outline';link.style.cssText='width:100%;margin-top:8px';link.textContent='🛡️ Espace admin';link.onclick=()=>{closeModal('account');openAdmin()};
+$p('accountSummary').append(link);
+profile();pull();
 </script></body></html>
