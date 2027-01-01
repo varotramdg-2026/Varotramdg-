@@ -873,7 +873,7 @@ function proList(){
  const q=$p('pq').value.toLowerCase();
  document.querySelector('.pt').innerHTML=PT.map((t,i)=>'<button onclick="proType('+i+')" style="'+(pf===t[0]?'outline:2px solid #0661e8':'')+'">'+t[1]+'<br>'+t[0]+'</button>').join('');
  const l=pros.filter(x=>live(x)&&(!pf||x.k===pf)&&(x.n+' '+x.s+' '+x.v).toLowerCase().includes(q));
- const one=x=>'<div class="pc">'+(x.img?'<img src="'+x.img+'" alt="">':'<span>'+(PT.find(t=>t[0]===x.k)||PT[0])[1]+'</span>')+'<div><b>'+escapeHtml(x.n)+'</b><br><small>'+escapeHtml(x.k+' • '+x.s+' • '+x.v)+'</small><br>'+escapeHtml(x.d)+'<br><a href="tel:'+x.t+'">📞 Antsoy</a>'+(x.w?'<a href="https://wa.me/'+x.w.replace(/^0/,'261')+'">WhatsApp</a>':'')+'</div></div>';
+ const one=x=>'<div class="pc" data-i="'+pros.indexOf(x)+'">'+(x.img?'<img src="'+x.img+'" alt="">':'<span>'+(PT.find(t=>t[0]===x.k)||PT[0])[1]+'</span>')+'<div><b>'+escapeHtml(x.n)+'</b><br><small>'+escapeHtml(x.k+' • '+x.s+' • '+x.v)+'</small><br>'+escapeHtml(x.d)+'<br><a href="tel:'+x.t+'">📞 Antsoy</a>'+(x.w?'<a href="https://wa.me/'+x.w.replace(/^0/,'261')+'">WhatsApp</a>':'')+'</div></div>';
  const by={};l.forEach(x=>(by[x.s]=by[x.s]||[]).push(x));
  $p('pl').innerHTML=Object.keys(by).sort().map(c=>'<h3 style="margin:18px 14px 0">'+escapeHtml(c)+' ('+by[c].length+')</h3>'+by[c].map(one).join('')).join('')||'<p style="text-align:center">Tsy mbola misy voasoratra anarana.</p>';
 }
@@ -913,7 +913,7 @@ const enc=o=>({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeo
 const dec=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,'integerValue'in v?Number(v.integerValue):v.stringValue]));
 async function fbAdd(col,id,o){const r=await fetch(FB+col+FK+'&documentId='+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(enc(o))});if(!r.ok)throw new Error(r.status)}
 async function proLoad(){
- try{let all=[],t='';do{const r=await fetch(FB+'pros'+FK+'&pageSize=100'+(t?'&pageToken='+t:''));if(!r.ok)throw new Error(r.status);const j=await r.json();all=all.concat((j.documents||[]).map(dec));t=j.nextPageToken}while(t);
+ try{let all=[],t='';do{const r=await fetch(FB+'pros'+FK+'&pageSize=100'+(t?'&pageToken='+t:''));if(!r.ok)throw new Error(r.status);const j=await r.json();all=all.concat((j.documents||[]).map(d=>({...dec(d),id:d.name.split('/').pop()})));t=j.nextPageToken}while(t);
   pros=all.sort((a,b)=>b.end-a.end);proList()}
  catch(e){proList();alert('Tsy tafaray amin’ny serveur ('+e.message+').')}
 }
@@ -1247,4 +1247,39 @@ if(currentAccount&&currentAccount.role==='seller')vOpen();
 function vDel(id){deleteProduct(id);push();vOpen()}
 const dash0=openDashboard;openDashboard=function(){if(currentAccount&&currentAccount.role==='seller'){closeModal('account');closeModal('dashboard');return vOpen()}dash0()};
 const se=saveProductEdit;saveProductEdit=async function(){await se();if(currentAccount&&currentAccount.role==='seller')vOpen()};
+</script><style>#pw2{position:fixed;inset:0;z-index:9;background:#f3f6fd;color:#0c1638;overflow-y:auto;display:none;padding-bottom:30px}
+#pw2 .h{background:linear-gradient(120deg,#002a78,#0661e8);color:#fff;padding:14px;border-radius:0 0 22px 22px;overflow-wrap:anywhere}#pw2 .h a{color:#ffc928;font-weight:700;margin-right:14px}
+#pw2 button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#0661e8;color:#fff}#pw2 .add{margin:10px;background:#fff;border-radius:14px;padding:12px}#pw2 input{width:100%;box-sizing:border-box;margin:5px 0;padding:10px}
+.gl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px}.gl figure{margin:0;background:#fff;border-radius:14px;overflow:hidden;animation:up .4s both}.gl img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.gl figcaption{padding:8px;font-size:12px;overflow-wrap:anywhere}</style><div id="pw2"></div><script>
+const okImg=v=>/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v||'');
+let cur=null,works=[];
+const add0=fbAdd;fbAdd=async function(col,id,o){
+ if(col!=='pros'&&col!=='works')return add0(col,id,o);
+ const r=await authed(col+'?documentId='+id,{method:'POST',body:JSON.stringify(enc({...o,uid:sess().uid}))});if(!r.ok)throw new Error(r.status);
+};
+const form0=proForm;proForm=function(on){if(on&&!sess()){proShow(false);alert('Midira aloha amin’ny compte-nao mba hisoratra anarana Pro.');return openAuth('login')}form0(on)};
+$p('pl').addEventListener('click',e=>{const c=e.target.closest('.pc');if(c&&!e.target.closest('a'))proOpen(pros[c.dataset.i])});
+async function proOpen(x){cur=x;works=[];drawPro(true);
+ try{const r=await fetch(FB.slice(0,-1)+':runQuery'+FK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'works'}],where:{fieldFilter:{field:{fieldPath:'pro'},op:'EQUAL',value:{stringValue:x.id}}}}})});
+  if(!r.ok)throw new Error(r.status);const l=(await r.json()).filter(d=>d.document).map(d=>({...dec(d.document),id:d.document.name.split('/').pop()}));
+  if(cur===x){works=l.sort((a,b)=>b.createdAt-a.createdAt);drawPro()}
+ }catch(e){if(cur===x){drawPro();alert('Tsy azo ny sary ('+e.message+').')}}
+}
+function drawPro(wait){
+ const x=cur,me=sess(),own=me&&x.uid===me.uid,el=$p('pw2'),E=v=>escapeHtml(String(v||'')),num=v=>String(v||'').replace(/[^0-9]/g,'');
+ el.innerHTML='<div class="h"><button onclick="$p(\'pw2\').style.display=\'none\'">← Hiverina</button><h2>'+E(x.n)+'</h2><div>'+E(x.k)+' • '+E(x.s)+' • '+E(x.v)+'</div><p>'+E(x.d)+'</p><a href="tel:'+num(x.t)+'">📞 Antsoy</a>'+(num(x.w)?'<a href="https://wa.me/'+num(x.w).replace(/^0/,'261')+'">WhatsApp</a>':'')+'</div>'
+ +(own?'<div class="add"><b>➕ Hanampy asa vita</b><input id="wi" type="file" accept="image/*"><input id="wt" maxlength="200" placeholder="Famaritana ny asa"><button onclick="workAdd()">Alefa</button></div>':'')
+ +'<h3 style="margin:14px 12px 0">Asa vita</h3><div class="gl">'+(wait?'<p>Andraso kely…</p>':works.map((w,i)=>okImg(w.img)?'<figure><img src="'+w.img+'" alt=""><figcaption>'+E(w.txt)+(own?'<br><button style="background:#e5344a" onclick="workDel('+i+')">🗑️ Fafana</button>':'')+'</figcaption></figure>':'').join('')||'<p>Tsy mbola misy sary.</p>')+'</div>';
+ el.style.display='block';
+}
+const small=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.75))};i.onerror=no;i.src=u});
+let up=false;
+async function workAdd(){
+ const f=$p('wi').files[0],x=cur;if(up)return;if(!f)return alert('Fenoy: misafidiana sary.');if(works.length>=12)return alert('Fenoy ihany: sary 12 farafahabetsany.');
+ up=true;alert('Andraso kely…');
+ try{await fbAdd('works','w'+Date.now(),{pro:x.id,img:await small(f),txt:$p('wt').value.trim(),createdAt:Date.now()});alert('Voatahiry ny sary.');if(cur===x)proOpen(x)}
+ catch(e){alert('Tsy nety ('+e.message+').')}
+ up=false;
+}
+async function workDel(i){if(!confirm('Tena hofafana ve?'))return;try{const r=await authed('works/'+works[i].id,{method:'DELETE'});if(!r.ok)throw new Error(r.status);proOpen(cur)}catch(e){alert('Tsy nety ('+e.message+').')}}
 </script></body></html>
